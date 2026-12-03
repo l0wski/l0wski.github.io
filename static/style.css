@@ -1,29 +1,16 @@
 :root {
-  color-scheme: light dark;
-  --bg: #faf9f7;
-  --fg: #1a1918;
-  --muted: #5c5853;
-  --line: #e4dfd8;
-  --link: #0b3d72;
-  --link-hover: #06284d;
-  --code: #f1eee9;
-  --mark: #f3e6c4;
+  color-scheme: dark;
+  --bg: #131211;
+  --fg: #ece8e1;
+  --muted: #b7aea4;
+  --line: #2c2926;
+  --link: #b7d4f5;
+  --link-hover: #d7e8fa;
+  --code: #1e1c1a;
+  --mark: #3d3624;
   --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Liberation Sans", sans-serif;
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Noto Serif", "Liberation Serif", serif;
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #131211;
-    --fg: #ece8e1;
-    --muted: #b7aea4;
-    --line: #2c2926;
-    --link: #b7d4f5;
-    --link-hover: #d7e8fa;
-    --code: #1e1c1a;
-    --mark: #3d3624;
-  }
 }
 
 * { box-sizing: border-box; }
