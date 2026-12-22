@@ -91,6 +91,39 @@ def format_date(day: date) -> str:
     return f"{day.strftime('%B')} {day.day}, {day.year}"
 
 
+def reading_time(source_text: str) -> str:
+    words = len(re.findall(r"\S+", source_text))
+    minutes = max(1, round(words / 200))
+    return f"{minutes} min read"
+
+
+BRAND_MARK = (
+    '<svg class="brand-mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true">'
+    '<rect x="1" y="1" width="30" height="30" rx="7" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>'
+    '<path d="M8.5 8.5h3.2v12h6.6v3H8.5z" fill="#f1f5f9"/>'
+    '<circle cx="22" cy="22" r="1.8" fill="#38bdf8"/>'
+    "</svg>"
+)
+
+ARROW_RIGHT = (
+    '<svg class="icon-arrow" viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">'
+    '<path d="M3.5 8h9m0 0-3.5-3.5M12.5 8 9 11.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>'
+    "</svg>"
+)
+
+ARROW_LEFT = (
+    '<svg class="icon-arrow-left" viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">'
+    '<path d="M12.5 8h-9m0 0L7 4.5M3.5 8 7 11.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>'
+    "</svg>"
+)
+
+ARROW_UP_RIGHT = (
+    '<svg class="icon-external" viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true">'
+    '<path d="M5 11 11 5m0 0H6.25M11 5v4.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>'
+    "</svg>"
+)
+
+
 @dataclass(frozen=True)
 class Post:
     title: str
@@ -129,18 +162,12 @@ def load_posts() -> list[Post]:
 def document(title: str, description: str, canonical: str, body: str, current: str | None) -> str:
     home = ' aria-current="page"' if current == "home" else ""
     about = ' aria-current="page"' if current == "about" else ""
-    if current == "home":
-        mast = (
-            f'<h1><a href="/">{esc(SITE["title"])}</a></h1>\n'
-            f'<p class="tagline">{esc(SITE["description"])}</p>'
-        )
-    else:
-        mast = f'<p class="wordmark"><a href="/">{esc(SITE["title"])}</a></p>'
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b111b">
 <title>{esc(title)}</title>
 <meta name="description" content="{esc_attr(clip(description))}">
 <link rel="canonical" href="{esc_attr(canonical)}">
@@ -150,19 +177,29 @@ def document(title: str, description: str, canonical: str, body: str, current: s
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
-<header class="mast">
-{mast}
-<nav>
+<header class="site-header">
+<div class="shell header-inner">
+<a class="brand" href="/">{BRAND_MARK}<span>{esc(SITE["author"])}</span></a>
+<nav class="site-nav" aria-label="Primary">
 <a href="/"{home}>Home</a>
 <a href="/about/"{about}>About</a>
+<a href="{esc_attr(SITE["github"])}" rel="noopener noreferrer">GitHub{ARROW_UP_RIGHT}</a>
 </nav>
+</div>
 </header>
-<main id="content">
+<main id="content" class="site-main">
+<div class="shell">
 {body}
+</div>
 </main>
-<footer>
-<p>{esc(SITE["footer"])}</p>
-<p><a href="{esc_attr(SITE["github"])}">GitHub</a></p>
+<footer class="site-footer">
+<div class="shell footer-inner">
+<p class="footer-note">{esc(SITE["footer"])}</p>
+<p class="footer-links">
+<a href="{esc_attr(SITE["github"])}" rel="noopener noreferrer">GitHub{ARROW_UP_RIGHT}</a>
+<a href="/feed.xml">Feed</a>
+</p>
+</div>
 </footer>
 </body>
 </html>
@@ -170,28 +207,57 @@ def document(title: str, description: str, canonical: str, body: str, current: s
 
 
 def home_page(posts: list[Post]) -> str:
+    domain = SITE["url"].removeprefix("https://").removeprefix("http://")
+    count_label = f"{len(posts)} post" if len(posts) == 1 else f"{len(posts)} posts"
     articles = []
     for post in posts:
         articles.append(
             "\n".join([
-                "<article>",
-                f'<p class="meta"><time datetime="{post.day.isoformat()}">{format_date(post.day)}</time></p>',
+                '<article class="post-card">',
+                (
+                    f'<p class="meta"><time datetime="{post.day.isoformat()}">{format_date(post.day)}</time>'
+                    f'<span class="meta-sep" aria-hidden="true">·</span>'
+                    f"<span>{reading_time(post.source_text)}</span></p>"
+                ),
                 f'<h2><a href="{post.url}">{esc(post.title)}</a></h2>',
                 first_paragraph(post.body_html),
-                f'<p><a class="more" href="{post.url}">Read more</a></p>',
+                f'<p class="card-actions"><a class="more" href="{post.url}">Read more{ARROW_RIGHT}</a></p>',
                 "</article>",
             ])
         )
-    body = '<div class="post-list">\n' + "\n".join(articles) + "\n</div>"
+    body = "\n".join([
+        '<section class="hero">',
+        f'<p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>{esc(domain)}</p>',
+        f'<h1>{esc(SITE["title"])}</h1>',
+        f'<p class="tagline">{esc(SITE["description"])}</p>',
+        "</section>",
+        '<section aria-labelledby="posts-heading">',
+        '<div class="section-head">',
+        '<h2 id="posts-heading" class="section-label">Posts</h2>',
+        f'<div class="section-meta"><span>{count_label}</span><span aria-hidden="true">·</span><a href="/feed.xml">Atom feed</a></div>',
+        "</div>",
+        '<div class="post-list">',
+        "\n".join(articles),
+        "</div>",
+        "</section>",
+    ])
     return document(SITE["title"], SITE["description"], SITE["url"] + "/", body, "home")
 
 
 def post_page(post: Post) -> str:
     body = "\n".join([
+        f'<a class="back-link" href="/">{ARROW_LEFT}All posts</a>',
         "<article>",
-        f'<p class="meta"><time datetime="{post.day.isoformat()}">{format_date(post.day)}</time></p>',
+        '<header class="article-header">',
+        (
+            f'<p class="meta"><time datetime="{post.day.isoformat()}">{format_date(post.day)}</time>'
+            f'<span class="meta-sep" aria-hidden="true">·</span>'
+            f"<span>{reading_time(post.source_text)}</span></p>"
+        ),
         f"<h1>{esc(post.title)}</h1>",
+        "</header>",
         f'<div class="content">\n{post.body_html}\n</div>',
+        f'<div class="article-footer"><a class="back-link" href="/">{ARROW_LEFT}Back to all posts</a></div>',
         "</article>",
     ])
     title = f"{post.title} - {SITE['title']}"
@@ -210,7 +276,7 @@ def about_page() -> tuple[str, str]:
         f"{title} - {SITE['title']}",
         plain_text(first_paragraph(rendered)) or SITE["description"],
         SITE["url"] + "/about/",
-        f'<article class="content">\n{rendered}\n</article>',
+        f'<article class="page-surface content">\n{rendered}\n</article>',
         "about",
     )
     return page, body.strip()
@@ -218,9 +284,10 @@ def about_page() -> tuple[str, str]:
 
 def not_found_page() -> str:
     body = "\n".join([
-        "<article>",
+        '<article class="page-surface content">',
+        '<p class="status-badge">404</p>',
         "<h1>Page not found</h1>",
-        '<p class="content">That page is not here. Head back to the <a href="/">home page</a>.</p>',
+        '<p>That page is not here. Head back to the <a href="/">home page</a>.</p>',
         "</article>",
     ])
     return document(f"Page not found - {SITE['title']}", SITE["description"], SITE["url"] + "/404.html", body, None)
